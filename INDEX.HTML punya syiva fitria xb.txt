@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Foto & Video</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Konfigurasi kustom untuk Tailwind */
+        :root {
+            font-family: "Inter", sans-serif;
+        }
+        .message-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+        /* Tambahan styling untuk slider */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #8B5CF6; /* ungu */
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+            margin-top: -6px; /* Menyesuaikan posisi ibu jari */
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #8B5CF6;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #d1d5db; /* abu-abu terang */
+            border-radius: 2px;
+        }
+
+        input[type="range"]::-moz-range-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #d1d5db;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-800 to-indigo-900 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main application container -->
+    <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-4xl">
+        <h1 class="text-3xl font-extrabold text-center mb-6 text-purple-700">
+            🎨 Editor Foto & Video
+        </h1>
+
+        <!-- Message Box for non-alert notifications -->
+        <div id="messageBox" class="message-box"></div>
+
+        <!-- File Upload Section -->
+        <div class="mb-6 border-b pb-4 border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Unggah Media Anda</h2>
+            <div class="flex flex-col md:flex-row gap-4">
+                <!-- Image Upload Input -->
+                <div class="flex-1">
+                    <label for="imageUpload" class="block text-sm font-medium text-gray-700 mb-2">Unggah Gambar:</label>
+                    <input type="file" id="imageUpload" accept="image/*" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <!-- Video Upload Input -->
+                <div class="flex-1">
+                    <label for="videoUpload" class="block text-sm font-medium text-gray-700 mb-2">Unggah Video:</label>
+                    <input type="file" id="videoUpload" accept="video/*" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview & Controls Area -->
+        <div class="flex flex-col md:flex-row gap-6">
+            <!-- Image Preview -->
+            <div class="flex-1 bg-gray-50 p-4 rounded-lg shadow-inner flex flex-col items-center justify-center">
+                <h3 class="text-lg font-medium text-gray-800 mb-3">Pratinjau Gambar</h3>
+                <img id="previewImage" src="https://placehold.co/400x300/e0e0e0/ffffff?text=Pilih Gambar" alt="Pratinjau Gambar" class="max-w-full h-auto rounded-md shadow-lg mb-4 object-contain max-h-80" onerror="this.src='https://placehold.co/400x300/e0e0e0/ffffff?text=Pilih Gambar';">
+                <canvas id="imageCanvas" class="hidden border border-gray-300 rounded-md shadow-lg max-w-full h-auto max-h-80"></canvas>
+
+                <!-- Image Editing Controls -->
+                <div id="imageControls" class="mt-4 w-full px-2 hidden">
+                    <!-- Basic Filters -->
+                    <div class="flex flex-wrap gap-3 justify-center mb-4">
+                        <button id="grayscaleBtn" class="px-4 py-2 bg-blue-500 text-white rounded-md shadow hover:bg-blue-600 transition duration-200 ease-in-out">
+                            Grayscale
+                        </button>
+                        <button id="sepiaBtn" class="px-4 py-2 bg-green-500 text-white rounded-md shadow hover:bg-green-600 transition duration-200 ease-in-out">
+                            Sepia
+                        </button>
+                        <button id="blurBtn" class="px-4 py-2 bg-yellow-500 text-white rounded-md shadow hover:bg-yellow-600 transition duration-200 ease-in-out">
+                            Blur
+                        </button>
+                        <button id="rotateBtn" class="px-4 py-2 bg-teal-500 text-white rounded-md shadow hover:bg-teal-600 transition duration-200 ease-in-out">
+                            Rotasi 90°
+                        </button>
+                    </div>
+
+                    <!-- Sliders for Adjustments -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="brightnessSlider" class="block text-sm font-medium text-gray-700">Kecerahan: <span id="brightnessValue">100%</span></label>
+                            <input type="range" id="brightnessSlider" min="0" max="200" value="100" class="w-full h-4 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <label for="contrastSlider" class="block text-sm font-medium text-gray-700">Kontras: <span id="contrastValue">100%</span></label>
+                            <input type="range" id="contrastSlider" min="0" max="200" value="100" class="w-full h-4 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <label for="saturationSlider" class="block text-sm font-medium text-gray-700">Saturasi: <span id="saturationValue">100%</span></label>
+                            <input type="range" id="saturationSlider" min="0" max="200" value="100" class="w-full h-4 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap gap-3 justify-center">
+                        <button id="resetBtn" class="px-4 py-2 bg-red-500 text-white rounded-md shadow hover:bg-red-600 transition duration-200 ease-in-out">
+                            Reset
+                        </button>
+                        <button id="downloadBtn" class="px-4 py-2 bg-purple-600 text-white rounded-md shadow hover:bg-purple-700 transition duration-200 ease-in-out">
+                            Unduh Gambar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video Preview -->
+            <div class="flex-1 bg-gray-50 p-4 rounded-lg shadow-inner flex flex-col items-center justify-center">
+                <h3 class="text-lg font-medium text-gray-800 mb-3">Pratinjau Video</h3>
+                <video id="previewVideo" controls class="max-w-full h-auto rounded-md shadow-lg object-contain max-h-80 hidden"></video>
+                <div id="videoPlaceholder" class="w-full h-48 bg-gray-200 rounded-md flex items-center justify-center text-gray-500">
+                    Belum ada video yang dipilih
+                </div>
+                <!-- Video Editing Controls -->
+                <div id="videoControls" class="mt-4 flex flex-wrap gap-3 justify-center hidden">
+                    <button id="captureFrameBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md shadow hover:bg-blue-700 transition duration-200 ease-in-out">
+                        Ambil Bingkai
+                    </button>
+                    <p class="text-sm text-gray-600 italic">
+                        Fitur pengeditan video yang lebih banyak akan hadir!
+                    </p>
+                    <!-- Future video editing buttons -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const imageUpload = document.getElementById('imageUpload');
+        const videoUpload = document.getElementById('videoUpload');
+        const previewImage = document.getElementById('previewImage');
+        const previewVideo = document.getElementById('previewVideo');
+        const videoPlaceholder = document.getElementById('videoPlaceholder');
+        const imageCanvas = document.getElementById('imageCanvas');
+        const ctx = imageCanvas.getContext('2d');
+        const grayscaleBtn = document.getElementById('grayscaleBtn');
+        const sepiaBtn = document.getElementById('sepiaBtn');
+        const blurBtn = document.getElementById('blurBtn');
+        const rotateBtn = document.getElementById('rotateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const captureFrameBtn = document.getElementById('captureFrameBtn');
+        const imageControls = document.getElementById('imageControls');
+        const videoControls = document.getElementById('videoControls');
+        const messageBox = document.getElementById('messageBox');
+
+        // Sliders for image adjustments
+        const brightnessSlider = document.getElementById('brightnessSlider');
+        const brightnessValue = document.getElementById('brightnessValue');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const contrastValue = document.getElementById('contrastValue');
+        const saturationSlider = document.getElementById('saturationSlider');
+        const saturationValue = document.getElementById('saturationValue');
+
+        let originalImage = new Image(); // Stores the original image for reset functionality
+        let currentImage = new Image(); // Stores the current state of the image on canvas
+        let imageRotation = 0; // Tracks the current rotation of the image
+
+        // Function to show a temporary message
+        function showMessage(message, duration = 3000) {
+            messageBox.textContent = message;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, duration);
+        }
+
+        // Function to draw image on canvas with current filters/adjustments
+        function drawImage() {
+            if (!originalImage.src) return;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
+
+            // Save current canvas state
+            ctx.save();
+
+            // Apply rotation
+            const centerX = imageCanvas.width / 2;
+            const centerY = imageCanvas.height / 2;
+            ctx.translate(centerX, centerY);
+            ctx.rotate(imageRotation * Math.PI / 180);
+            ctx.translate(-centerX, -centerY);
+
+            // Draw the original image onto a temporary canvas to apply filters without affecting the original
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = originalImage.width;
+            tempCanvas.height = originalImage.height;
+            tempCtx.drawImage(originalImage, 0, 0);
+
+            let imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+            let data = imageData.data;
+
+            // Apply brightness, contrast, saturation (these are done sequentially)
+            const brightness = parseFloat(brightnessSlider.value); // 0-200
+            const contrast = parseFloat(contrastSlider.value); // 0-200
+            const saturation = parseFloat(saturationSlider.value); // 0-200
+
+            // Apply filters: brightness, contrast, saturation
+            for (let i = 0; i < data.length; i += 4) 
+                // Brightness
+                data[i] = data[i] * (brightness / 100);
+                data[i + 1] = data[i + 1] * (brightness / 100);
+                data[i + 2] = data[i + 2] * (brightness / 100);
+
+                // Contrast
+                const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+                data[i] = Math.min(255, Math.max(0, factor * (data[i] - 128) + 128));
+                data[i + 1] = Math.min(255, Math.max(0, factor * (data[i + 1] - 128) + 128));
+                data[i + 2] = Math.min(255, Math.max(0, factor * (data[i + 2] - 128) + 128));
+
+                // Saturation (simplified approach, more complex with HSL conversion)
+                const grey = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                data[i] = Math.min(255, Math.max(0, grey + (data[i] - grey) * (saturation / 100)));
+                data[i + 1] = Math.min(255, Math.max(0, grey + (data[i + 1] - grey) * (saturation / 100)));
+                data[i + 2] = Math.min(255, Math.max(0, grey + (data[i + 2] - grey) * (saturation / 100)));
+            }
+
+            tempCtx.putImageData(imageData, 0, 0);
+
+            // Apply CSS filter for blur directly to the canvas context
+            const blurAmount = parseFloat(document.getElementById('blurBtn').dataset.blur || '0');
+            ctx.filter = `blur(${blurAmount}px)`;
+
+            // Finally, draw the potentially filtered image from the temporary canvas
+            ctx.drawImage(tempCanvas, 0, 0, imageCanvas.width, imageCanvas.height);
+
+            // Restore canvas state
+            ctx.restore();
+        }
+
+        // Event listener for image upload
+        imageUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.classList.add('hidden'); // Hide img preview
+                    imageCanvas.classList.remove('hidden'); // Show canvas
+                    originalImage.onload = () => {
+                        // Reset all adjustments
+                        brightnessSlider.value = 100;
+                        contrastSlider.value = 100;
+                        saturationSlider.value = 100;
+                        brightnessValue.textContent = '100%';
+                        contrastValue.textContent = '100%';
+                        saturationValue.textContent = '100%';
+                        imageRotation = 0; // Reset rotation
+                        document.getElementById('blurBtn').dataset.blur = '0'; // Reset blur
+
+                        // Set canvas size to match image and draw
+                        imageCanvas.width = originalImage.width;
+                        imageCanvas.height = originalImage.height;
+                        drawImage(); // Draw initial image
+
+                        imageControls.classList.remove('hidden'); // Show image controls
+                        showMessage('Gambar berhasil diunggah!');
+                    };
+                    originalImage.src = e.target.result;
+                    currentImage.src = e.target.result; // Also set current image
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewImage.src = 'https://placehold.co/400x300/e0e0e0/ffffff?text=Pilih Gambar';
+                previewImage.classList.remove('hidden');
+                imageCanvas.classList.add('hidden');
+                imageControls.classList.add('hidden');
+            }
+        });
+
+        // Event listener for video upload
+        videoUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewVideo.src = e.target.result;
+                    previewVideo.classList.remove('hidden');
+                    videoPlaceholder.classList.add('hidden');
+                    videoControls.classList.remove('hidden'); // Show video controls
+                    showMessage('Video berhasil diunggah!');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewVideo.src = '';
+                previewVideo.classList.add('hidden');
+                videoPlaceholder.classList.remove('hidden');
+                videoControls.classList.add('hidden');
+            }
+        });
+
+        // Function to apply Grayscale filter
+        grayscaleBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Unggah gambar terlebih dahulu.');
+                return;
+            }
+            ctx.drawImage(originalImage, 0, 0); // Ensure starting from original image
+            const imageData = ctx.getImageData(0, 0, imageCanvas.width, imageCanvas.height);
+            const data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                data[i] = avg; // Red
+                data[i + 1] = avg; // Green
+                data[i + 2] = avg; // Blue
+            }
+            ctx.putImageData(imageData, 0, 0);
+            currentImage.src = imageCanvas.toDataURL(); // Update current image state
+            showMessage('Filter Grayscale diterapkan!');
+        });
+
+        // Function to apply Sepia filter
+        sepiaBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Unggah gambar terlebih dahulu.');
+                return;
+            }
+            ctx.drawImage(originalImage, 0, 0); // Ensure starting from original image
+            const imageData = ctx.getImageData(0, 0, imageCanvas.width, imageCanvas.height);
+            const data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+
+                data[i] = (r * 0.393) + (g * 0.769) + (b * 0.189); // Red
+                data[i + 1] = (r * 0.349) + (g * 0.686) + (b * 0.168); // Green
+                data[i + 2] = (r * 0.272) + (g * 0.534) + (b * 0.131); // Blue
+            }
+            ctx.putImageData(imageData, 0, 0);
+            currentImage.src = imageCanvas.toDataURL(); // Update current image state
+            showMessage('Filter Sepia diterapkan!');
+        });
+
+        // Function to apply Blur filter
+        blurBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Unggah gambar terlebih dahulu.');
+                return;
+            }
+            const currentBlur = parseFloat(blurBtn.dataset.blur || '0');
+            const newBlur = currentBlur === 0 ? 3 : 0; // Toggle blur
+            blurBtn.dataset.blur = newBlur;
+            drawImage(); // Redraw with blur
+            showMessage(newBlur > 0 ? 'Efek blur diterapkan!' : 'Efek blur dihilangkan!');
+        });
+
+        // Function to rotate image 90 degrees clockwise
+        rotateBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Unggah gambar terlebih dahulu.');
+                return;
+            }
+            imageRotation = (imageRotation + 90) % 360; // Increment rotation by 90 degrees
+            
+            // Swap width and height for canvas if rotating 90 or 270 degrees
+            if (imageRotation % 180 !== 0) {
+                [imageCanvas.width, imageCanvas.height] = [originalImage.height, originalImage.width];
+            } else {
+                [imageCanvas.width, imageCanvas.height] = [originalImage.width, originalImage.height];
+            }
+
+            drawImage(); // Redraw with new rotation
+            showMessage('Gambar diputar 90 derajat.');
+        });
+
+
+        // Event listeners for sliders
+        brightnessSlider.addEventListener('input', () => {
+            brightnessValue.textContent = `${brightnessSlider.value}%`;
+            drawImage();
+        });
+
+        contrastSlider.addEventListener('input', () => {
+            contrastValue.textContent = `${contrastSlider.value}%`;
+            drawImage();
+        });
+
+        saturationSlider.addEventListener('input', () => {
+            saturationValue.textContent = `${saturationSlider.value}%`;
+            drawImage();
+        });
+
+        // Function to reset image to original state
+        resetBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Tidak ada gambar untuk direset.');
+                return;
+            }
+            // Reset all adjustments
+            brightnessSlider.value = 100;
+            contrastSlider.value = 100;
+            saturationSlider.value = 100;
+            brightnessValue.textContent = '100%';
+            contrastValue.textContent = '100%';
+            saturationValue.textContent = '100%';
+            imageRotation = 0; // Reset rotation
+            document.getElementById('blurBtn').dataset.blur = '0'; // Reset blur visual
+
+            // Reset canvas dimensions to original image
+            imageCanvas.width = originalImage.width;
+            imageCanvas.height = originalImage.height;
+
+            drawImage(); // Redraw original image
+            showMessage('Gambar direset ke keadaan asli.');
+        });
+
+        // Function to download the edited image
+        downloadBtn.addEventListener('click', () => {
+            if (!originalImage.src) {
+                showMessage('Unggah gambar terlebih dahulu untuk mengunduh.');
+                return;
+            }
+            // Create a download link
+            const link = document.createElement('a');
+            link.download = 'gambar_diedit.png'; // Download file name
+            link.href = imageCanvas.toDataURL('image/png'); // Get image data from canvas
+            document.body.appendChild(link);
+            link.click(); // Programmatically click the link
+            document.body.removeChild(link);
+            showMessage('Gambar sedang diunduh...');
+        });
+
+        // Function to capture a frame from the video
+        captureFrameBtn.addEventListener('click', () => {
+            if (!previewVideo.src) {
+                showMessage('Unggah video terlebih dahulu.');
+                return;
+            }
+
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Set canvas size to video frame size
+            tempCanvas.width = previewVideo.videoWidth;
+            tempCanvas.height = previewVideo.videoHeight;
+
+            // Draw current video frame to canvas
+            tempCtx.drawImage(previewVideo, 0, 0, tempCanvas.width, tempCanvas.height);
+
+            // Create a link to download the captured frame
+            const link = document.createElement('a');
+            link.download = `video_frame_${Date.now()}.png`;
+            link.href = tempCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showMessage('Bingkai video berhasil ditangkap!');
+        });
+
+
+        // Ensure canvas is responsive (currently redraws, but true responsiveness needs more logic)
+        // For actual responsiveness, you'd likely scale the canvas content or limit its max dimensions
+        window.addEventListener('resize', () => {
+            if (originalImage.src) {
+                // To maintain current filters/rotations, you'd typically store the filter state
+                // and reapply it on resize, or draw from the currentImage (if it's a snapshot of canvas)
+                drawImage(); // Redraw to ensure correct scaling/positioning
+            }
+        });
+
+        // Initial setup: ensure placeholders are visible
+        window.onload = () => {
+            previewImage.classList.remove('hidden');
+            imageCanvas.classList.add('hidden');
+            videoPlaceholder.classList.remove('hidden');
+            previewVideo.classList.add('hidden');
+            imageControls.classList.add('hidden');
+            videoControls.classList.add('hidden');
+        };
+
+    </script>
+</body>
+</html>
